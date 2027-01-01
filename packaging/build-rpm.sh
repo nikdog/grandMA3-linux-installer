@@ -5,8 +5,8 @@ set -euo pipefail
 umask 022
 
 here=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
-. "$here/../version"
-zip=${1:-$here/../grandMA3_stick_v$FULLVERSION.zip}
+. "$here/release.sh"
+zip=${1:-$(find_release_zip "$here/..")}
 
 work=$(mktemp -d /var/tmp/gma3-rpm.XXXXXX)
 trap 'rm -rf -- "$work"' EXIT

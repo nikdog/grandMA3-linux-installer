@@ -1,10 +1,8 @@
 # Maintainer: Nikolaus Lindberg
 # Builds a package from a release zip you downloaded from MA Lighting.
 # The package contains MA's software: do not redistribute it.
-. "${BASH_SOURCE[0]%/*}/version"
-
 pkgname=grandma3-onpc
-pkgver=$FULLVERSION
+pkgver=2.5.1.1  # written by set_PKGBUILD_ver.zsh
 pkgrel=1
 pkgdesc="grandMA3 onPC, launched per user from /opt"
 arch=('x86_64')

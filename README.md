@@ -41,16 +41,18 @@ Testing was done on Arch Linux with release 2.5.1.1, inside a sandbox without ne
 ## Install
 
 1. Clone this repository.
-2. Download the [grandMA3 console software](https://www.malighting.com/downloads/products/grandma3/) that matches `FULLVERSION` in the `version` file.
-3. Put `grandMA3_stick_v<FULLVERSION>.zip` in the repository folder.
-4. Run one of the following.
+2. Download the [grandMA3 console software](https://www.malighting.com/downloads/products/grandma3/).
+3. Put `grandMA3_stick_v<version>.zip` in the repository folder, keeping MA's file name.
+4. Run one of the following. With several releases in the folder, you are asked which one.
 
 | System | Command | Tested |
 |---|---|---|
-| Arch Linux | `makepkg -si` | Built and started in the sandbox |
+| Arch Linux | `./set_PKGBUILD_ver.zsh && makepkg -si` | Built and started in the sandbox |
 | Any distribution | `./install.sh` | Installed to a test folder and started in the sandbox |
 | Debian | `packaging/build-deb.sh`, then `sudo apt install ./grandma3-onpc_*.deb` | **Untested** |
 | RPM distributions | `packaging/build-rpm.sh`, then `sudo dnf install ./grandma3-onpc-*.rpm` | **Untested** |
+
+To skip the question, name the release: `./set_PKGBUILD_ver.zsh <version>`, `./install.sh --zip FILE`, or a zip path as the argument to `packaging/build-deb.sh` or `build-rpm.sh`.
 
 `makepkg` and the build scripts need `unzip` and `xmllint`. `libprocps` on Arch comes from the AUR, so install it first: `yay -S libprocps`. `./install.sh` installs no dependencies; the list is in `PKGBUILD`.
 
@@ -102,7 +104,7 @@ The script archives shows and settings to `~/gma3-legacy-backup-<date>.tar.gz`, 
 ./import-archive.sh
 ```
 
-The importer takes the newest archive in your home folder, or the one named as an argument. Show files, backups and `onpc` settings from every old version go to the version named in `version`; the libraries merge into `~/MALightingTechnology/gma3_library`. Existing files are not overwritten, and a different show with the same name is saved as `<name>_from-<version>.show`. Opening an older show in a newer release has not been tested.
+The importer takes the newest archive in your home folder, or the one named as an argument. Show files, backups and `onpc` settings from every old version go to one installed version (you are asked if there are several, or set `GRANDMA3_VERSION`); the libraries merge into `~/MALightingTechnology/gma3_library`. Existing files are not overwritten, and a different show with the same name is saved as `<name>_from-<version>.show`. Opening an older show in a newer release has not been tested.
 
 ## Known faults
 
@@ -117,7 +119,8 @@ The importer takes the newest archive in your home folder, or the one named as a
 | `packaging/stage.sh` | Verifies the release and builds the file tree that all installers share |
 | `packaging/grandma3` | Launcher |
 | `packaging/70-grandma3.rules` | USB access for MA hardware |
-| `version` | Release to install |
+| `packaging/release.sh` | Finds release zips and asks which version |
+| `set_PKGBUILD_ver.zsh` | Writes the release version into `PKGBUILD` |
 
 ## Credits
 

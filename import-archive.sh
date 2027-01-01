@@ -22,8 +22,24 @@ if [[ -z $archive ]]; then
 fi
 [[ -f $archive ]] || die "$archive not found"
 
-. "$here/version"
 data=$HOME/MALightingTechnology
+
+# Import into GRANDMA3_VERSION, else an installed version, else that of a release zip
+. "$here/packaging/release.sh"
+VERSION=${GRANDMA3_VERSION:-}
+if [[ -z $VERSION ]]; then
+    installed=(/opt/grandma3/gma3_[0-9]*)
+    if (( ${#installed[@]} > 0 )); then
+        VERSION=$(choose_version "${installed[@]##*/gma3_}")
+    else
+        zip=$(find_release_zip "$here")
+        full=${zip##*_v}
+        full=${full%.zip}
+        VERSION=${full%.*}
+    fi
+fi
+[[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "unexpected version: $VERSION"
+echo "Importing into gma3_$VERSION"
 
 work=$(mktemp -d /var/tmp/gma3-import.XXXXXX)
 trap 'rm -rf -- "$work"' EXIT

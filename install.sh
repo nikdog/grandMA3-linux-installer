@@ -39,8 +39,8 @@ for tool in unzip xmllint sha256sum; do
     command -v "$tool" >/dev/null || die "$tool is required"
 done
 if [[ -z $zip ]]; then
-    . "$here/version"
-    zip=$here/grandMA3_stick_v$FULLVERSION.zip
+    . "$here/packaging/release.sh"
+    zip=$(find_release_zip "$here")
 fi
 
 stage=$(mktemp -d /var/tmp/gma3-install.XXXXXX)
