@@ -1,30 +1,24 @@
-#!/bin/sh
+#!/usr/bin/env bash
+set -euo pipefail
+shopt -s nullglob
+
+self=$(readlink -f -- "${BASH_SOURCE[0]}")
+cd -- "$(dirname -- "$self")"
+(( EUID == 0 )) || exec sudo -- "$self" "$@"
+
 . ./version
+[[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Error: bad VERSION in ./version" >&2; exit 1; }
 
-echo "Delete GrandMa3 v$VERSION ? (y/n)"
-read yesorno
-
-if [ ! -z "$yesorno" ]
-then
-    if [ $yesorno = "y" ]
-    then
-        rm -r /root/MALightingTechnology/gma3_$VERSION
-        rm /usr/bin/gma3_$VERSION
-        rm /usr/share/applications/gma3_$VERSION.desktop
-        echo "GrandMA3 v$VERSION Deleted"
-    fi
+read -r -p "Delete grandMA3 v$VERSION? (y/n) " answer
+if [[ $answer == y ]]; then
+    rm -rf -- "/root/MALightingTechnology/gma3_$VERSION"
+    rm -f -- "/usr/bin/gma3_$VERSION" "/usr/share/applications/gma3_$VERSION.desktop"
+    echo "grandMA3 v$VERSION deleted"
 fi
 
-echo "Delete All GrandMA3 versions and saves ? (y/n)"
-read yesorno
-
-if [ ! -z "$yesorno" ]
-then
-    if [ $yesorno = "y" ]
-    then
-        rm -r /root/MALightingTechnology
-        rm /usr/bin/gma3*
-        rm /usr/share/applications/gma3*
-        echo "MALightingTechnology folder Deleted"
-    fi
+read -r -p "Delete ALL grandMA3 versions AND SAVES? (y/n) " answer
+if [[ $answer == y ]]; then
+    rm -rf -- /root/MALightingTechnology /usr/share/gma3
+    rm -f -- /usr/bin/gma3_[0-9]* /usr/share/applications/gma3_[0-9]*.desktop
+    echo "MALightingTechnology folder deleted"
 fi
