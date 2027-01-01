@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Start grandMA3 onPC as the current user. The first start of a version copies
+# the program from /opt/grandma3 into $HOME/MALightingTechnology.
+# Usage: grandma3 [--windowed]
+set -euo pipefail
+shopt -s nullglob
+
+system=${GRANDMA3_ROOT:-/opt/grandma3}
+data=$HOME/MALightingTechnology
+
+die() { echo "grandma3: $*" >&2; exit 1; }
+
+# The console expects a full screen without decorations. Its window is X11 (also
+# under XWayland), so the EWMH full screen hint works across window managers.
+full_screen() {
+    local app=$1 id seen=' '
+    while kill -0 "$app" 2>/dev/null; do
+        if [[ $(xdotool help 2>&1) == *windowstate* ]]; then
+            for id in $(xdotool search --class '^GLFW-Application$' 2>/dev/null); do
+                [[ $seen == *" $id "* || $(xdotool getwindowname "$id" 2>/dev/null) != *onPC* ]] && continue
+                sleep 2
+                xdotool windowstate --add FULLSCREEN "$id" 2>/dev/null && seen+="$id "
+            done
+        else
+            for id in $(wmctrl -lx 2>/dev/null | awk '/GLFW-Application/ && /onPC/ { print $1 }'); do
+                [[ $seen == *" $id "* ]] && continue
+                sleep 2
+                wmctrl -i -r "$id" -b add,fullscreen && seen+="$id "
+            done
+        fi
+        sleep 2
+    done
+}
+
+windowed=0
+if [[ ${1:-} == --windowed ]]; then
+    windowed=1
+    shift
+fi
+
+(( EUID != 0 )) || die "run as your own user, not root"
+
+# Newest installed version, unless GRANDMA3_VERSION picks one
+version=${GRANDMA3_VERSION:-}
+if [[ -z $version ]]; then
+    version=$(for path in "$system"/gma3_*; do echo "${path##*/gma3_}"; done | sort -V | tail -n 1)
+fi
+source_dir=$system/gma3_$version
+[[ -n $version && -d $source_dir ]] || die "no installed version found in $system"
+
+program=$data/gma3_$version
+wanted=$(<"$source_dir/.package-version")
+if [[ ! -f $program/.package-version || $(<"$program/.package-version") != "$wanted" ]]; then
+    echo "Copying grandMA3 $wanted to $program"
+    mkdir -p -- "$program"
+    # The version stamp goes last, so an interrupted copy is repeated
+    for path in "$source_dir"/* ; do cp -a --no-preserve=ownership -- "$path" "$program/"; done
+    cp -- "$source_dir/.package-version" "$program/"
+fi
+ln -sfn "gma3_$version" "$data/actual"
+
+export LD_LIBRARY_PATH=$program/shared/third_party${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+cd -- "$data" || exit 1
+# Started from the menu there is no terminal, so keep a log of the last run
+if [[ ! -t 1 ]]; then
+    exec >"$data/grandma3.log" 2>&1
+fi
+# Each window is switched once, so leaving full screen by hand sticks.
+# exec keeps this process ID, which is what the watcher waits on.
+if (( ! windowed )) && [[ -n ${DISPLAY:-} ]]; then
+    if command -v xdotool >/dev/null || command -v wmctrl >/dev/null; then
+        full_screen $$ &
+    else
+        echo "grandma3: install xdotool or wmctrl for full screen" >&2
+    fi
+fi
+exec "$program/console/bin/app_gma3" HOSTTYPE=onPC "$@"

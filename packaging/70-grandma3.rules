@@ -1,0 +1,2 @@
+# MA Lighting USB hardware (such as the onPC command wing): access for the logged-in user
+SUBSYSTEM=="usb", ATTR{idVendor}=="2dbe", TAG+="uaccess"

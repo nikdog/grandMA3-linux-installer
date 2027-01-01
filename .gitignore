@@ -8,3 +8,10 @@ grandMA2_*/
 
 # Local extraction output
 gma3_analysis/
+
+# Package build output
+/src/
+/pkg/
+*.pkg.tar.*
+*.deb
+*.rpm

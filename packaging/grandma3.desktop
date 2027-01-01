@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=grandMA3 onPC
+Exec=/usr/bin/grandma3
+Icon=/usr/share/grandma3/gma3.ico
+Terminal=false
+Categories=AudioVideo;
+StartupWMClass=glfw-application

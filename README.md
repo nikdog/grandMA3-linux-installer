@@ -1,102 +1,125 @@
-# grandMA3 onPC installer for Linux
+# grandMA3 onPC for Linux
 
-Shell scripts that unpack MA Lighting's grandMA3 console release and run it on a desktop Linux machine.
+Installers that unpack MA Lighting's grandMA3 console release and run it on a desktop Linux machine, as an ordinary user.
 
-Forked from [routmoute/grandMA3-linux-installer](https://github.com/routmoute/grandMA3-linux-installer) (`master`). The original proved that the console binary runs outside MA's own hardware. This fork tightens the wiring around that discovery, then works towards running it the way MA does.
+Not affiliated with or supported by MA Lighting. No MA software is included in this repository. Packages you build from it contain MA's software and must not be redistributed. Read MA's licence agreement, shown at first start: it restricts which hardware the software may be used on.
 
-Not affiliated with or supported by MA Lighting. No MA software is included in this repository.
+## From one cabinet to a drawing
 
-> **Current state:** grandMA3 is installed under `/root` and runs as root, as in the original. See [The plan](#the-plan).
+[routmoute/grandMA3-linux-installer](https://github.com/routmoute/grandMA3-linux-installer) proved that the console binary runs outside MA's own hardware. Its scripts unpack into `/root` and start the console with `sudo`.
 
-## Requirements
+This project greenfields those scripts. The wiring was traced again from the release: the manifest names every packet, its checksum and its destination, and the packets' install scripts show that the active version is reached through a link called `actual`. Each conductor now has a label.
 
-- x86-64 machine that meets [MA's onPC requirements](https://help2.malighting.com/Page/grandMA3/onpc_system_requirements/en/)
-- Arch Linux or Debian 12
-- `bash`, `sudo`, `unzip`, `xmllint`, `sha256sum`
+| | routmoute scripts | This project |
+|---|---|---|
+| Runs as | `root` | You |
+| Program | `/root/MALightingTechnology` | `/opt/grandma3`, owned by root |
+| Shows and settings | `/root` | `~/MALightingTechnology` |
+| Active version | Named in the launcher | `actual` link |
+| Integrity | Unchecked | SHA-256 of each installed packet against the manifest |
+| Menu entry | Separate script | Installed by default |
+| Window | Decorated | Full screen |
 
-Arch Linux:
+MA's console runs the software as its `ma` user, from that user's home folder. Here your account takes that role: the console follows `$HOME`. No `ma` account, `setcap` or setuid helper is installed.
 
-```
-yay -S unzip libxml2 libprocps
-```
+The checksums come from the same download as the packets. They catch a damaged file, not a deliberately altered one.
 
-Debian 12, as root:
+## Status
 
-```
-apt install unzip libxml2-utils sudo
-```
+| Function | State |
+|---|---|
+| onPC user interface and patching | Works, in **recovery mode** |
+| Saving and reloading a show | Works |
+| DMX, Art-Net and sACN output | Not tested. MA grants output parameters through its own hardware |
+| Command Wing | Not tested. It might work with the installed udev rule, but likely needs a kernel module, which is not written |
+| Web remote | Not tested |
 
-`web_daemon` links against `libprocps.so.8`. Arch provides it in the `libprocps` package above. Debian 12 needs the older Debian package, as root:
+The console shows "This application is running RECOVERY mode" in red along its lower edge. The cause is unknown.
 
-```
-wget http://ftp.de.debian.org/debian/pool/main/p/procps/libprocps8_3.3.17-5_amd64.deb
-```
-
-```
-apt install ./libprocps8_3.3.17-5_amd64.deb
-```
+Testing was done on Arch Linux with release 2.5.1.1, inside a sandbox without network or USB devices.
 
 ## Install
 
 1. Clone this repository.
 2. Download the [grandMA3 console software](https://www.malighting.com/downloads/products/grandma3/) that matches `FULLVERSION` in the `version` file.
 3. Put `grandMA3_stick_v<FULLVERSION>.zip` in the repository folder.
-4. Run the installer. It asks for `sudo` when it needs it.
+4. Run one of the following.
 
-```
-./installScript.sh
-```
-
-Start the console with `gma3_<VERSION>`, for example:
-
-```
-gma3_2.5.1
-```
-
-## Scripts
-
-| Script | Action |
-|---|---|
-| `installScript.sh` | Verifies and installs the release named in `version` |
-| `add_desktop_entry.sh` | Adds an application menu entry for that version |
-| `remove_desktop_entry.sh` | Removes the menu entry and leaves the program installed |
-| `prune.sh [N]` | Keeps the newest `N` versions (default 1), lists the rest and asks before deleting |
-| `uninstall.sh` | Removes the version in `version`, or every version **including saves** |
-
-## What changed from the original
-
-| Area | Original | This fork |
+| System | Command | Tested |
 |---|---|---|
-| Privileges | Whole script started with `sudo` | Unpacks and verifies as your user; uses `sudo` for system writes |
-| Manifest handling | `sed` turns the manifest into `mkdir` and `unzip` commands, which a root shell runs | The same `unzip` operations from a loop, after checking each name and destination |
-| Integrity | None | SHA-256 of every installed packet checked against the manifest before anything is installed |
-| Errors | A failed `xmllint` could still produce a launcher | `set -euo pipefail` |
-| Working directory | Scripts had to be started from the repository folder | Scripts find their own folder |
-| Launcher | Arguments dropped | Arguments passed through to `app_gma3` |
-| Old versions | Removed one `version` file at a time, or all at once | `prune.sh` with a preview and confirmation |
-| Menu entry | `add_debian_application.sh`, which failed if its icon folder existed without the icon | `add_desktop_entry.sh` and `remove_desktop_entry.sh` |
-| Distributions | Debian 12 | Debian 12 and Arch Linux |
-| Shell | `sh` | `bash` |
+| Arch Linux | `makepkg -si` | Built and started in the sandbox |
+| Any distribution | `./install.sh` | Installed to a test folder and started in the sandbox |
+| Debian | `packaging/build-deb.sh`, then `sudo apt install ./grandma3-onpc_*.deb` | **Untested** |
+| RPM distributions | `packaging/build-rpm.sh`, then `sudo dnf install ./grandma3-onpc-*.rpm` | **Untested** |
 
-The checksums come from the same download as the packets. They catch a damaged file, not a deliberately altered one.
+`makepkg` and the build scripts need `unzip` and `xmllint`. `libprocps` on Arch comes from the AUR, so install it first: `yay -S libprocps`. `./install.sh` installs no dependencies; the list is in `PKGBUILD`.
 
-The rewritten scripts have been exercised in a sandbox on Arch Linux with the 2.5.1.1 release. That run did not start the console, and the rewrite has not been tried on Debian.
+Start **grandMA3 onPC** from the application menu, or run:
 
-## The plan
+```
+grandma3
+```
 
-On MA's system the software does not run as root. The install scripts inside the release packets show the intended arrangement, and the next stage is to rebuild it on a desktop distribution. Think of it as tracing a switchgear cabinet back to its drawing: each conductor gets a label before anything is moved.
+The first start of each version copies the program, about 1.3 GB, into `~/MALightingTechnology`.
 
-- [ ] Create the `actual` symlink that points to the active `gma3_<VERSION>` folder
-- [ ] Install for a `ma` user under `/home/ma/MALightingTechnology`, the path named in the release manifest
-- [ ] Replace `sudo` with file capabilities (`setcap`) on `app_gma3` and `app_pu`
-- [ ] Set `app_system` to `root:ma` with the setuid bit, as MA's script does
-- [ ] Load `shared/third_party` without `LD_LIBRARY_PATH`, which Linux ignores for binaries with file capabilities
-- [ ] Find where show files live and move them from `/root` without loss
-- [ ] Test on real Arch Linux and Debian installs, including web remote and network output
+| Option | Action |
+|---|---|
+| `grandma3 --windowed` | Keeps the title bar and panel |
+| `GRANDMA3_VERSION=2.5.1 grandma3` | Starts a particular installed version |
 
-None of these is implemented yet.
+Full screen uses the X11 hint `_NET_WM_STATE_FULLSCREEN`, also under XWayland, through `xdotool` or `wmctrl`. It has been tried on KDE Plasma (Wayland) only.
+
+## Remove
+
+| Installed with | Command |
+|---|---|
+| `makepkg` | `yay -R grandma3-onpc` |
+| `install.sh` | `./install.sh --uninstall` |
+| `.deb` | `sudo apt remove grandma3-onpc` |
+| `.rpm` | `sudo dnf remove grandma3-onpc` |
+
+Your `~/MALightingTechnology` folder stays.
+
+### An older `/root` install
+
+```
+./remove-legacy.sh --dry-run
+```
+
+```
+./remove-legacy.sh
+```
+
+The script archives shows and settings to `~/gma3-legacy-backup-<date>.tar.gz`, then removes the old program, launchers and menu entries.
+
+### Import the archive
+
+```
+./import-archive.sh --dry-run
+```
+
+```
+./import-archive.sh
+```
+
+The importer takes the newest archive in your home folder, or the one named as an argument. Show files, backups and `onpc` settings from every old version go to the version named in `version`; the libraries merge into `~/MALightingTechnology/gma3_library`. Existing files are not overwritten, and a different show with the same name is saved as `<name>_from-<version>.show`. Opening an older show in a newer release has not been tested.
+
+## Known faults
+
+- The console sometimes exits with status 4 during start. The cause is unknown; start it again.
+- The console can ignore `SIGTERM`.
+- Started from the menu, output goes to `~/MALightingTechnology/grandma3.log`.
+
+## Layout
+
+| File | Role |
+|---|---|
+| `packaging/stage.sh` | Verifies the release and builds the file tree that all installers share |
+| `packaging/grandma3` | Launcher |
+| `packaging/70-grandma3.rules` | USB access for MA hardware |
+| `version` | Release to install |
 
 ## Credits
 
-- [routmoute](https://github.com/routmoute/grandMA3-linux-installer), author of the original installer
+- [routmoute](https://github.com/routmoute/grandMA3-linux-installer), author of the original installer and source of the icon
 - johnsudaar and the [Audiofanzine forum thread](https://fr.audiofanzine.com/controleur-d-eclairage-informati/ma-lighting/grandma-onpc/forums/t.706000,grandma3-il-est-possible-de-le-faire-tourner-sur-linux.html) (French), credited by the original
