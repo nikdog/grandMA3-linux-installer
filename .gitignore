@@ -1,0 +1,10 @@
+# MA Lighting software downloads (any release)
+*.zip
+*.exe
+
+# Extracted release directories
+grandMA3_*/
+grandMA2_*/
+
+# Local extraction output
+gma3_analysis/
